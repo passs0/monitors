@@ -1109,7 +1109,7 @@ struct MainWindowView: View {
             }
 
             Section("General") {
-                Toggle("Open at Login", isOn: $openAtLogin)
+                Toggle("Launch at Login", isOn: $openAtLogin)
                     .onChange(of: openAtLogin) { _, enabled in
                         do {
                             if enabled {
@@ -1120,6 +1120,12 @@ struct MainWindowView: View {
                         } catch {
                             openAtLogin = (SMAppService.mainApp.status == .enabled)
                         }
+                    }
+                    .onAppear {
+                        openAtLogin = (SMAppService.mainApp.status == .enabled)
+                    }
+                    .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                        openAtLogin = (SMAppService.mainApp.status == .enabled)
                     }
 
                 HStack {

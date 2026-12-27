@@ -1,5 +1,6 @@
 import AppKit
 import CoreGraphics
+import ServiceManagement
 import SwiftUI
 
 struct MenuBarView: View {
@@ -16,10 +17,13 @@ struct MenuBarView: View {
     }
 
     @Bindable var appState: AppState
-    var onSubmenuChanged: (Bool) -> Void = { _ in }
+    var onOpenSettings: () -> Void = {}
+    var onCheckUpdates: () -> Void = {}
+    var onQuit: () -> Void = {}
     @State private var activeSubmenu: Submenu?
     @State private var selectedDisplayID: CGDirectDisplayID?
     @State private var draftResolutionIndices: [CGDirectDisplayID: Int] = [:]
+    @State private var launchAtLogin = (SMAppService.mainApp.status == .enabled)
 
     private var activeDisplay: DisplayInfo? {
         appState.displayManager.displays.first(where: { $0.id == selectedDisplayID })
@@ -40,24 +44,74 @@ struct MenuBarView: View {
                 automationTogglesSection
                 Divider()
                 submenusSection
+                Divider()
+                footerSection
             }
         }
         .padding(.horizontal, 10)
-        .padding(.top, 4)
-        .padding(.bottom, 4)
+        .padding(.top, 8)
+        .padding(.bottom, 6)
         .frame(width: 330)
         .id(activeSubmenu)
-        .onChange(of: activeSubmenu) { _, newValue in
-            onSubmenuChanged(newValue != nil)
+        .onAppear {
+            refreshPopoverState()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .monitorsMenuWillOpen)) { _ in
-            activeSubmenu = nil
-            selectedDisplayID = appState.displayManager.displayUnderCursor()?.id
-                ?? appState.displayManager.displays.first?.id
-            appState.keepAwakeService.refreshExternalSleepDisabled()
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            refreshPopoverState()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .monitorsMenuDidClose)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
             activeSubmenu = nil
+        }
+    }
+
+    private func refreshPopoverState() {
+        activeSubmenu = nil
+        selectedDisplayID = appState.displayManager.displayUnderCursor()?.id
+            ?? appState.displayManager.displays.first?.id
+        appState.keepAwakeService.refreshExternalSleepDisabled()
+        launchAtLogin = (SMAppService.mainApp.status == .enabled)
+    }
+
+    private var footerSection: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HoverMenuRow(action: onOpenSettings) {
+                HStack(spacing: 8) {
+                    Image(systemName: "gearshape")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 18)
+                    Text("Display Settings…")
+                        .font(.body)
+                    Spacer()
+                }
+            }
+
+            HoverMenuRow(action: onCheckUpdates) {
+                HStack(spacing: 8) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 18)
+                    Text("Check for Updates…")
+                        .font(.body)
+                    Spacer()
+                }
+            }
+
+            Divider()
+                .padding(.vertical, 2)
+
+            HoverMenuRow(action: onQuit) {
+                HStack(spacing: 8) {
+                    Image(systemName: "power")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 18)
+                    Text("Quit Monitors")
+                        .font(.body)
+                    Spacer()
+                }
+            }
         }
     }
 
@@ -343,6 +397,25 @@ struct MenuBarView: View {
                 systemImage: "cup.and.saucer",
                 trailingValue: appState.keepAwakeService.statusSummary,
                 isOn: $appState.keepAwakeService.isEnabled
+            )
+            toggleRow(
+                title: "Launch at Login",
+                systemImage: "arrow.up.right.square",
+                isOn: Binding(
+                    get: { launchAtLogin },
+                    set: { enabled in
+                        do {
+                            if enabled {
+                                try SMAppService.mainApp.register()
+                            } else {
+                                try SMAppService.mainApp.unregister()
+                            }
+                        } catch {
+                            NSLog("Monitors: failed to update launch at login: %@", String(describing: error))
+                        }
+                        launchAtLogin = (SMAppService.mainApp.status == .enabled)
+                    }
+                )
             )
             if appState.keepAwakeService.isSystemSleepDisabledExternally && !appState.keepAwakeService.closedDisplayModeEnabled {
                 HStack(spacing: 6) {

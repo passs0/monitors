@@ -31,27 +31,27 @@ struct MenuBarView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             if let submenu = activeSubmenu {
                 submenuHeader(submenu)
-                Divider()
+                insetDivider
                 submenuContent(submenu)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 5)
             } else {
                 headerSection
-                Divider()
+                insetDivider
                 displaysSection
-                Divider()
+                insetDivider
                 automationTogglesSection
-                Divider()
+                insetDivider
                 submenusSection
-                Divider()
+                insetDivider
                 footerSection
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.top, 8)
-        .padding(.bottom, 6)
-        .frame(width: 330)
+        .frame(width: 300)
+        .background(FlushMenuBarPositioner())
         .id(activeSubmenu)
         .onAppear {
             refreshPopoverState()
@@ -62,6 +62,11 @@ struct MenuBarView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
             activeSubmenu = nil
         }
+    }
+
+    private var insetDivider: some View {
+        Divider()
+            .padding(.horizontal, 14)
     }
 
     private func refreshPopoverState() {
@@ -75,44 +80,26 @@ struct MenuBarView: View {
     private var footerSection: some View {
         VStack(alignment: .leading, spacing: 2) {
             HoverMenuRow(action: onOpenSettings) {
-                HStack(spacing: 8) {
-                    Image(systemName: "gearshape")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 18)
-                    Text("Display Settings…")
-                        .font(.body)
-                    Spacer()
-                }
+                Text("Display Settings…")
+                    .font(.body)
             }
 
             HoverMenuRow(action: onCheckUpdates) {
-                HStack(spacing: 8) {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 18)
-                    Text("Check for Updates…")
-                        .font(.body)
-                    Spacer()
-                }
+                Text("Check for Updates…")
+                    .font(.body)
             }
 
             Divider()
-                .padding(.vertical, 2)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
 
             HoverMenuRow(action: onQuit) {
-                HStack(spacing: 8) {
-                    Image(systemName: "power")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 18)
-                    Text("Quit Monitors")
-                        .font(.body)
-                    Spacer()
-                }
+                Text("Quit Monitors")
+                    .font(.body)
             }
         }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 5)
     }
 
     private var headerSection: some View {
@@ -126,7 +113,9 @@ struct MenuBarView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 14)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
     }
 
     private func submenuHeader(_ submenu: Submenu) -> some View {
@@ -151,7 +140,9 @@ struct MenuBarView: View {
             Text(submenu.rawValue)
                 .font(.body.weight(.semibold))
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 14)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
     }
 
     private var displaysSection: some View {
@@ -282,6 +273,7 @@ struct MenuBarView: View {
                                 }
                             )
                             .controlSize(.small)
+                            .tint(.accentColor)
                             Text("\(String(logicalModes[shownIdx].width))p")
                                 .font(.subheadline.monospacedDigit())
                                 .foregroundStyle(draftResolutionIndices[display.id] != nil ? Color.accentColor : .secondary)
@@ -346,19 +338,20 @@ struct MenuBarView: View {
                 }
             }
         }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 6)
     }
 
     private var automationTogglesSection: some View {
         let hasBuiltIn = appState.displayManager.displays.contains { $0.isBuiltIn }
 
-        return VStack(alignment: .leading, spacing: 6) {
+        return VStack(alignment: .leading, spacing: 2) {
             if let display = activeDisplay, !display.isBuiltIn {
                 if appState.activeHiDPIMirror(for: display.id) != nil || appState.canEnableExternalHiDPI(for: display) {
                     subpixelHiDPIRow(for: display)
                 }
                 toggleRow(
                     title: "Auto-Brightness",
-                    systemImage: "sun.min",
                     isOn: Binding(
                         get: { appState.isAmbientDimmingEnabled(for: display) },
                         set: { appState.setAmbientDimming($0, for: display) }
@@ -366,7 +359,6 @@ struct MenuBarView: View {
                 )
                 toggleRow(
                     title: "Sunrise–Sunset Sync",
-                    systemImage: "sun.horizon",
                     trailingValue: appState.isSunriseSunsetEnabled(for: display) ? appState.currentSolarStatus().phase.rawValue : nil,
                     isOn: Binding(
                         get: { appState.isSunriseSunsetEnabled(for: display) },
@@ -375,8 +367,7 @@ struct MenuBarView: View {
                 )
                 if hasBuiltIn {
                     toggleRow(
-                        title: "Sync with Built-in",
-                        systemImage: "sun.max",
+                        title: "Built-in Brightness Sync",
                         isOn: Binding(
                             get: { appState.isBuiltInSyncEnabled(for: display) },
                             set: { appState.setBuiltInSync($0, for: display) }
@@ -384,23 +375,21 @@ struct MenuBarView: View {
                     )
                 }
                 Divider()
-                    .padding(.vertical, 2)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
             }
             toggleRow(
-                title: "Auto Dark / Light Mode",
-                systemImage: "circle.lefthalf.filled",
+                title: "Auto-Switch Appearance",
                 trailingValue: appState.appearanceService.currentAppearance.rawValue,
                 isOn: $appState.settings.autoAppearanceEnabled
             )
             toggleRow(
                 title: "Keep Display Awake",
-                systemImage: "cup.and.saucer",
                 trailingValue: appState.keepAwakeService.statusSummary,
                 isOn: $appState.keepAwakeService.isEnabled
             )
             toggleRow(
                 title: "Launch at Login",
-                systemImage: "arrow.up.right.square",
                 isOn: Binding(
                     get: { launchAtLogin },
                     set: { enabled in
@@ -432,23 +421,20 @@ struct MenuBarView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.mini)
                 }
-                .padding(.top, 2)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
             }
         }
         .padding(.horizontal, 6)
+        .padding(.vertical, 5)
     }
 
     private func toggleRow(
         title: String,
-        systemImage: String,
         trailingValue: String? = nil,
         isOn: Binding<Bool>
     ) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: systemImage)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .frame(width: 18)
             Text(title)
                 .font(.body)
                 .lineLimit(1)
@@ -462,7 +448,10 @@ struct MenuBarView: View {
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.small)
+                .tint(.accentColor)
         }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
     }
 
     // MARK: - Submenu Navigation Rows
@@ -474,79 +463,69 @@ struct MenuBarView: View {
                 if rateModes.count > 1, let current = display.currentMode {
                     submenuTrigger(
                         id: .refreshRate,
-                        badge: DisplayModeDescriptor.formatRefreshRate(current.refreshRate, isBuiltIn: display.isBuiltIn),
-                        systemImage: "gauge.with.needle"
+                        badge: DisplayModeDescriptor.formatRefreshRate(current.refreshRate, isBuiltIn: display.isBuiltIn)
                     )
                 }
 
                 submenuTrigger(
                     id: .displayModes,
-                    badge: display.currentMode?.resolutionLabel ?? "",
-                    systemImage: "rectangle.on.rectangle"
+                    badge: display.currentMode?.resolutionLabel ?? ""
                 )
 
                 if !display.isBuiltIn {
                     submenuTrigger(
                         id: .rotation,
-                        badge: display.rotation == 0 ? "Standard" : "\(display.rotation)°",
-                        systemImage: "rotate.right"
+                        badge: display.rotation == 0 ? "Standard" : "\(display.rotation)°"
                     )
                     if display.supportsDDC {
                         submenuTrigger(
                             id: .inputSource,
-                            badge: "",
-                            systemImage: "rectangle.connected.to.line.below"
+                            badge: ""
                         )
                     }
                 }
 
                 submenuTrigger(
                     id: .colorProfile,
-                    badge: "",
-                    systemImage: "paintpalette"
+                    badge: ""
                 )
 
                 Divider()
-                    .padding(.vertical, 2)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
             }
 
             submenuTrigger(
                 id: .pip,
-                badge: appState.streamManager.isStreaming ? "Live" : "",
-                systemImage: "pip"
+                badge: appState.streamManager.isStreaming ? "Live" : ""
             )
 
             submenuTrigger(
                 id: .virtualScreens,
-                badge: appState.virtualDisplayService.activeDisplays.isEmpty ? "" : "\(appState.virtualDisplayService.activeDisplays.count)",
-                systemImage: "plus.rectangle.on.rectangle"
+                badge: appState.virtualDisplayService.activeDisplays.isEmpty ? "" : "\(appState.virtualDisplayService.activeDisplays.count)"
             )
 
             if activeDisplay?.isBuiltIn != false {
                 submenuTrigger(
                     id: .keepAwake,
-                    badge: appState.keepAwakeService.statusSummary ?? (appState.keepAwakeService.isSystemSleepDisabledExternally ? "Sleep Off" : ""),
-                    systemImage: "moon.zzz"
+                    badge: appState.keepAwakeService.statusSummary ?? (appState.keepAwakeService.isSystemSleepDisabledExternally ? "Sleep Off" : "")
                 )
             }
 
             submenuTrigger(
                 id: .tuning,
-                badge: "",
-                systemImage: "slider.horizontal.3"
+                badge: ""
             )
         }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 5)
     }
 
-    private func submenuTrigger(id: Submenu, badge: String, systemImage: String) -> some View {
+    private func submenuTrigger(id: Submenu, badge: String) -> some View {
         HoverMenuRow {
             activeSubmenu = id
         } label: {
             HStack(spacing: 8) {
-                Image(systemName: systemImage)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 18)
                 Text(id.rawValue)
                     .font(.body)
                 Spacer()
@@ -568,10 +547,6 @@ struct MenuBarView: View {
         if activeMirror != nil || appState.canEnableExternalHiDPI(for: display) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    Image(systemName: "sparkles")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 18)
                     Text("Subpixel HiDPI")
                         .font(.body)
                     Spacer()
@@ -598,6 +573,7 @@ struct MenuBarView: View {
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .controlSize(.small)
+                    .tint(.accentColor)
                     .disabled(appState.isTogglingExternalHiDPI)
                 }
                 if let error = appState.lastHiDPIError {
@@ -606,6 +582,8 @@ struct MenuBarView: View {
                         .foregroundStyle(.red)
                 }
             }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
         }
     }
 
@@ -638,8 +616,8 @@ struct MenuBarView: View {
 
                     if appState.activeHiDPIMirror(for: display.id) != nil || appState.canEnableExternalHiDPI(for: display) {
                         subpixelHiDPIRow(for: display)
-                            .padding(.horizontal, 6)
                         Divider()
+                            .padding(.horizontal, 8)
                     }
 
                     ScrollView {
@@ -661,9 +639,10 @@ struct MenuBarView: View {
                                             .opacity(selected ? 1 : 0)
                                             .frame(width: 16)
                                         Text(mode.resolutionLabel)
-                                            .font(.body)
+                                            .font(.body.monospacedDigit())
                                             .lineLimit(1)
-                                        Spacer()
+                                            .fixedSize(horizontal: true, vertical: false)
+                                        Spacer(minLength: 4)
                                         HStack(spacing: 4) {
                                             if isDefaultMode {
                                                 ModeTag(text: "Default", color: .blue)
@@ -738,8 +717,9 @@ struct MenuBarView: View {
                         }
                         .controlSize(.small)
                     }
-                    .padding(.horizontal, 6)
+                    .padding(.horizontal, 8)
                     Divider()
+                        .padding(.horizontal, 8)
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2) {
@@ -756,12 +736,12 @@ struct MenuBarView: View {
                                 }
                             }
                             .controlSize(.small)
-                            .padding(.horizontal, 6)
+                            .padding(.horizontal, 8)
                         } else if appState.streamManager.availableTargets.isEmpty {
                             Text("No targets available.")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
-                                .padding(.horizontal, 6)
+                                .padding(.horizontal, 8)
                         }
                     }
                 }
@@ -794,7 +774,7 @@ struct MenuBarView: View {
                         .controlSize(.small)
                     }
                 }
-                .padding(.horizontal, 6)
+                .padding(.horizontal, 8)
 
                 if !appState.streamManager.hasScreenRecordingPermission && !appState.virtualDisplayService.activeDisplays.isEmpty {
                     Button("Grant Screen Recording for Live Preview…") {
@@ -804,14 +784,14 @@ struct MenuBarView: View {
                         }
                     }
                     .controlSize(.small)
-                    .padding(.horizontal, 6)
+                    .padding(.horizontal, 8)
                 }
 
                 if appState.virtualDisplayService.activeDisplays.isEmpty {
                     Text("No active virtual displays.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .padding(.horizontal, 6)
+                        .padding(.horizontal, 8)
                 } else {
                     ForEach(appState.virtualDisplayService.activeDisplays) { vDisplay in
                         HStack {
@@ -834,7 +814,7 @@ struct MenuBarView: View {
                             .help("Remove Virtual Display")
                             .accessibilityLabel("Remove \(vDisplay.name)")
                         }
-                        .padding(.horizontal, 6)
+                        .padding(.horizontal, 8)
                     }
                 }
             }
@@ -879,9 +859,11 @@ struct MenuBarView: View {
                 }
                 .toggleStyle(.switch)
                 .controlSize(.small)
+                .tint(.accentColor)
                 .font(.subheadline)
             }
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
 
         case .keepAwake:
             keepAwakeSubmenuContent
@@ -889,50 +871,54 @@ struct MenuBarView: View {
     }
 
     private var keepAwakeSubmenuContent: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            toggleRow(
-                title: "Keep Awake",
-                systemImage: "cup.and.saucer",
-                trailingValue: appState.keepAwakeService.statusSummary,
-                isOn: $appState.keepAwakeService.isEnabled
-            )
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                toggleRow(
+                    title: "Keep Awake",
+                    trailingValue: appState.keepAwakeService.statusSummary,
+                    isOn: $appState.keepAwakeService.isEnabled
+                )
 
-            toggleRow(
-                title: "Closed-Display Mode",
-                systemImage: "laptopcomputer.slash",
-                isOn: $appState.keepAwakeService.closedDisplayModeEnabled
-            )
-            .disabled(appState.keepAwakeService.isAuthorizingCDM)
-
-            Text("Keeps Mac awake with lid closed using pmset and prevents sleep & screensaver. Prompts once for admin permission; sleep re-enables automatically.")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            if appState.keepAwakeService.isAuthorizingCDM {
-                HStack(spacing: 6) {
-                    ProgressView()
-                        .controlSize(.mini)
-                    Text("Authorizing Closed-Display Mode…")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            } else if appState.keepAwakeService.isEnabled {
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(.green)
-                        .frame(width: 6, height: 6)
-                    Text(
-                        appState.keepAwakeService.closedDisplayModeEnabled
-                            ? "Active — sleep, lid-sleep & screensaver prevented"
-                            : "Active — display sleep & screensaver prevented"
-                    )
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                }
+                toggleRow(
+                    title: "Closed-Display Mode",
+                    isOn: $appState.keepAwakeService.closedDisplayModeEnabled
+                )
+                .disabled(appState.keepAwakeService.isAuthorizingCDM)
             }
 
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Keeps Mac awake with lid closed using pmset and prevents sleep & screensaver. Prompts once for admin permission; sleep re-enables automatically.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if appState.keepAwakeService.isAuthorizingCDM {
+                    HStack(spacing: 6) {
+                        ProgressView()
+                            .controlSize(.mini)
+                        Text("Authorizing Closed-Display Mode…")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                } else if appState.keepAwakeService.isEnabled {
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(.green)
+                            .frame(width: 6, height: 6)
+                        Text(
+                            appState.keepAwakeService.closedDisplayModeEnabled
+                                ? "Active — sleep, lid-sleep & screensaver prevented"
+                                : "Active — display sleep & screensaver prevented"
+                        )
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .padding(.horizontal, 8)
+
             Divider()
+                .padding(.horizontal, 8)
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
@@ -1030,9 +1016,11 @@ struct MenuBarView: View {
                     }
                 }
             }
+            .padding(.horizontal, 8)
 
             if appState.keepAwakeService.isSystemSleepDisabledExternally {
                 Divider()
+                    .padding(.horizontal, 8)
                 HStack(spacing: 6) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
@@ -1047,6 +1035,7 @@ struct MenuBarView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.mini)
                 }
+                .padding(.horizontal, 8)
             }
 
             if let error = appState.keepAwakeService.lastError {
@@ -1054,9 +1043,10 @@ struct MenuBarView: View {
                     .font(.caption2)
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 8)
             }
         }
-        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
     }
 
     private func submenuOptionButton(
@@ -1116,6 +1106,8 @@ private struct ModeTag: View {
         Text(text)
             .font(.caption2.weight(.semibold))
             .foregroundStyle(color)
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
             .background(color.opacity(0.16), in: Capsule())
@@ -1131,17 +1123,86 @@ private struct HoverMenuRow<Label: View>: View {
         Button(action: action) {
             label()
                 .padding(.horizontal, 8)
-                .padding(.vertical, 5.5)
+                .padding(.vertical, 5)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(isHovered ? Color.primary.opacity(0.09) : Color.clear)
+                        .fill(isHovered ? Color.primary.opacity(0.08) : Color.clear)
                 )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hovering in
             isHovered = hovering
+        }
+    }
+}
+
+private struct FlushMenuBarPositioner: NSViewRepresentable {
+    func makeNSView(context: Context) -> AnchorView { AnchorView() }
+    func updateNSView(_ nsView: AnchorView, context: Context) {
+        nsView.snapToMenuBar()
+    }
+
+    final class AnchorView: NSView {
+        nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
+        private weak var observedWindow: NSWindow?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard observedWindow !== window else {
+                snapToMenuBar()
+                return
+            }
+            clearObservers()
+            observedWindow = window
+            guard let window else { return }
+
+            let center = NotificationCenter.default
+            let names: [Notification.Name] = [
+                NSWindow.didBecomeKeyNotification,
+                NSWindow.didChangeOcclusionStateNotification,
+                NSWindow.didResizeNotification,
+                NSWindow.didMoveNotification
+            ]
+            for name in names {
+                let token = center.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        self?.snapToMenuBar()
+                    }
+                }
+                observers.append(token)
+            }
+            snapToMenuBar()
+        }
+
+        override func viewWillDraw() {
+            super.viewWillDraw()
+            snapToMenuBar()
+        }
+
+        func snapToMenuBar() {
+            guard let window, let screen = window.screen ?? NSScreen.main else { return }
+            let targetMaxY = screen.visibleFrame.maxY
+            let delta = targetMaxY - window.frame.maxY
+            if delta > 0.25 && delta <= 16 {
+                window.setFrameOrigin(NSPoint(x: window.frame.origin.x, y: targetMaxY - window.frame.height))
+            }
+        }
+
+        private func clearObservers() {
+            let center = NotificationCenter.default
+            for token in observers {
+                center.removeObserver(token)
+            }
+            observers.removeAll()
+        }
+
+        deinit {
+            let center = NotificationCenter.default
+            for token in observers {
+                center.removeObserver(token)
+            }
         }
     }
 }
